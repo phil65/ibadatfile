@@ -47,6 +47,7 @@ dev = [
   "pyreadline3",
   "pytest",
   "pytest-cov",
+  "pytest-xdist",  # CI runs the tests in parallel (-n auto)
   # Only add below (Copier)
   "pytest-xdist",
 ]
@@ -57,10 +58,8 @@ docs = [
   # Only add below (Copier)
 ]
 lint = [
-  # Pinned on purpose: CI, pre-commit and editors all run exactly these versions.
-  # Bump them here (template) and roll out via `copier update`.
-  "ruff==0.17.6",
-  "ty==0.0.110",
+  "ruff",
+  "ty",
   # Only add below (Copier)
 ]
 

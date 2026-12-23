@@ -1,23 +1,69 @@
 name: Build
 
-on: [push, pull_request]
+# Pushes to branches run the core matrix; tags (releases), pull requests, the weekly run
+# and manual runs the full one (see the test job's exclude)
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 4 * * 1"  # Mondays: the full matrix on the default branch
+  workflow_dispatch:
+
+concurrency:  # A newer push to the same branch replaces the run in progress
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 env:
   FORCE_COLOR: 1
   RUFF_OUTPUT_FORMAT: github
 
 jobs:
+  lint:
+    # Once, not per test job: the results don't depend on the platform
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: pyproject.toml
+          python-version: "3.14"
+
+      - name: Install dependencies (uv sync)
+        run: uv sync --all-extras --no-group docs
+
+      # ruff / ty come from the `lint` group (unpinned: the newest versions).
+      - name: Check for code issues (ruff check)
+        run: uv run --no-group docs ruff check .
+
+      - name: Check code format (ruff format)
+        run: uv run --no-group docs ruff format --check .
+
+      - name: Static type checking (ty)
+        run: uv run --no-group docs ty check
+
   test:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     # The newest entry is a CPython pre-release: test it early, but don't let it block the build.
-    # When a new CPython ships: bump this version and the matrix range end (stable versions must pass).
-    continue-on-error: ${{ matrix.python_version == '3.16' }}
+    # When a new CPython ships: bump this version, the matrix range end and `linux_only`
+    # (stable versions must pass).
+    # A free-threaded build (`t` suffix, no GIL) is allowed to fail too: C extensions may lag.
+    continue-on-error: ${{ matrix.python_version == '3.16' || endsWith(matrix.python_version, 't') }}
     strategy:
       fail-fast: false
       matrix:
         python_version: ["3.14", "3.15", "3.16"]
         os: ["windows-latest"]
+        include:
+          # Coverage in one job only: it slows the tests down
+          - python_version: "3.14"
+            os: windows-latest
+            coverage: true
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -39,20 +85,12 @@ jobs:
       - name: Install dependencies (uv sync)
         run: uv sync --all-extras --no-group docs
 
-      # ruff / ty come from the pinned `lint` group, same versions as pre-commit.
-      - name: Check for code issues (ruff check)
-        run: uv run --no-group docs ruff check .
-
-      - name: Check code format (ruff format)
-        run: uv run --no-group docs ruff format --check .
-
-      - name: Static type checking (ty)
-        run: uv run --no-group docs ty check
-
       - name: Run tests
-        run: uv run --no-group docs pytest --cov-report=xml --cov=src/ibadatfile/ --cov-report=term-missing
+        # In parallel (pytest-xdist); coverage in the coverage job only
+        run: uv run --no-group docs pytest -n auto ${{ matrix.coverage && '--cov-report=xml --cov=src/ibadatfile/ --cov-report=term-missing' || '' }}
 
       - name: Upload test results to Codecov
+        if: matrix.coverage
         # The upload sometimes hangs; never let it fail or block the build.
         timeout-minutes: 5
         continue-on-error: true
@@ -64,7 +102,7 @@ jobs:
   release:
     runs-on: windows-latest
     timeout-minutes: 30
-    needs: test
+    needs: [lint, test]
     if: startsWith(github.ref, 'refs/tags/')
     permissions:
       # this permission is mandatory for trusted publishing
@@ -86,7 +124,7 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: pyproject.toml
-          cache-suffix: py${{ matrix.python_version }}
+          cache-suffix: py3.14
 
       - name: Build package
         run: uv build
