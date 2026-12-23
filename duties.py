@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from duty import duty  # pyright: ignore[reportMissingImports]
+from duty import duty
 
 
 @duty(capture=False)

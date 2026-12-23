@@ -91,25 +91,6 @@ allowed-commit-types = [
 ]
 docstring-style = "google"
 
-[tool.pyright]
-venvPath = "."
-venv = ".venv"
-pythonVersion = "3.14"
-pythonPlatform = "All"
-typeCheckingMode = "basic"
-deprecateTypingAliases = true
-reportMissingTypeStubs = false
-reportUnusedCallResult = false
-reportUnknownVariableType = false
-reportAny = false
-reportImplicitOverride = false
-reportUnusedFunction = false
-reportImplicitStringConcatenation = false
-reportIgnoreCommentWithoutRule = false
-reportUnannotatedClassAttribute = false
-reportSelfClsParameterName = false
-reportPrivateImportUsage = false
-
 [tool.pytest]
 log_cli = true
 log_date_format = "%Y-%m-%d %H:%M:%S"
