@@ -225,7 +225,12 @@ class IbaDatFile:
 
     def data(self) -> pd.DataFrame:
         """Return data as a dataframe."""
-        data = {channel.name(): channel.data() for channel in self}
-        df = pd.DataFrame.from_dict(data)
+        series = [channel.series() for channel in self]
+        if not series:
+            return pd.DataFrame(index=self.index())
+        if len({len(s) for s in series}) > 1:
+            msg = "All arrays must be of the same length"
+            raise ValueError(msg)
+        df = pd.concat(series, axis=1)
         df.index = self.index()
         return df
