@@ -47,9 +47,15 @@ def read_ibadat(
 class IbaChannel:
     """Class representing a single channel of an iba .dat file."""
 
-    def __init__(self, channel):
-        """Initialize the channel object."""
+    def __init__(self, channel, raw_mode: bool = False):
+        """Initialize the channel object.
+
+        Args:
+            channel: Underlying iba COM channel object.
+            raw_mode: Whether the file was opened in raw (unscaled) mode.
+        """
         self.channel = channel
+        self.raw_mode = raw_mode
 
     def name(self) -> str:
         """Return the channel name."""
@@ -91,7 +97,7 @@ class IbaChannel:
             data = np.array(self.channel.QueryLengthbasedData(A, B, _variant())[2])
         if self.is_bool():
             return data.astype(bool)
-        if self.pda_type() == "int16":
+        if self.raw_mode and self.pda_type() == "int16":
             return data.astype("int16")
         return data
 
@@ -141,6 +147,7 @@ class IbaDatFile:
         except pywintypes.com_error as e:
             msg = "Necessary dlls are not installed."
             raise OSError(msg) from e
+        self.raw_mode = raw_mode
         self.reader.PreLoad = int(preload)
         self.reader.RawMode = int(raw_mode)
 
@@ -158,7 +165,7 @@ class IbaDatFile:
         enumerator = self.reader.EnumChannels()
         while not enumerator.IsAtEnd():
             channel = enumerator.Next()
-            yield IbaChannel(channel)
+            yield IbaChannel(channel, raw_mode=self.raw_mode)
 
     def __getitem__(self, index: str) -> IbaChannel:
         """Return the channel with the given name, raise IndexError if missing."""
