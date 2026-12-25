@@ -39,7 +39,7 @@ pandas DataFrames with a proper time index.
 
 - The DLL's architecture must match your Python interpreter (32-bit DLL needs 32-bit
   Python, 64-bit DLL needs 64-bit Python).
-- Python 3.13+.
+- Python 3.14+.
 
 ## Installation
 

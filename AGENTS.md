@@ -52,7 +52,7 @@ uvx duty lint | lint_check | test | build | serve | version   # duty is not a pr
 ```
 
 CI (`build.yml`) runs ruff, `ty check`, pytest with coverage on `windows-latest` for
-Python 3.13 and 3.14 (3.14 is `continue-on-error`). Releases are published from tags
+Python 3.14, 3.15 and 3.16 (3.16 is `continue-on-error`). Releases are published from tags
 by the `release` job; don't create tags.
 
 ## Conventions
